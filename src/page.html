@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{policy}}">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#021524">
+<title>Bring your One Breath progress</title>
+<style>{{style}}</style>
+</head>
+<body>
+<main>
+<h1>Bring your progress to freediver.dev</h1>
+<p>One Breath has moved. Your browser still keeps the dives, credits and gear from nikolays.github.io/one-breath at this address. Save them to a file, then open that file in the game.</p>
+<button type="button" id="save" hidden>Save my progress</button>
+<p id="status" role="status"></p>
+<section id="next" hidden>
+<h2>Next</h2>
+<ol>
+<li>Go to <a href="https://freediver.dev/#settings" target="_blank" rel="noopener noreferrer">Settings in the game</a>.</li>
+<li>Under <b>Your progress</b>, choose <b>Restore backup</b>.</li>
+<li>Pick <b id="file"></b>. The game shows what is in it before anything changes.</li>
+</ol>
+</section>
+<section id="damaged" hidden>
+<p>Part of a save here was damaged. Keep the original as well, in case it can be repaired. The game can’t open that file.</p>
+<button type="button" class="quiet" id="original">Save the damaged original</button>
+</section>
+<p class="small">This page reads your save only when you press the button. It sends nothing, and it doesn’t change or delete anything.</p>
+<noscript><p>This page needs JavaScript to read your save.</p></noscript>
+</main>
+<script>{{script}}</script>
+</body>
+</html>

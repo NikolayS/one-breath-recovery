@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qg3aI6joVp79EqH/0Wa9T4Bzwy5IisLgu9MabXH1hMA='; style-src 'sha256-AiNO258cVDgxuzm8YB5XWvJOE20o0eorNXWbsT819KQ='; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#021524">
+<title>Bring your One Breath progress</title>
+<style>
+:root { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; background:#021524; color:#dcebf1; font:17px/1.55 system-ui, sans-serif }
+main { max-width:34rem; margin:0 auto; padding:max(9vh, 24px) 22px 40px }
+h1 { margin:0 0 .6em; font-size:1.75rem; line-height:1.2; color:#fff }
+h2 { margin:1.4em 0 .3em; font-size:1.1rem; color:#fff }
+a { color:#6fe0e6 }
+ol { margin:0; padding-left:1.3em }
+li { margin:.35em 0 }
+#file { overflow-wrap:anywhere }
+#status { min-height:1.55em; color:#ffd479 }
+button { width:100%; min-height:52px; padding:10px 18px; border:0; border-radius:12px; background:#6fe0e6; color:#021524; font:600 1.05rem system-ui, sans-serif; cursor:pointer }
+button.quiet { background:none; border:1px solid #6fe0e6; color:#6fe0e6 }
+button:focus-visible, a:focus-visible { outline:3px solid #ffd479; outline-offset:3px }
+[hidden] { display:none !important }
+.small { margin-top:2em; font-size:.9rem; color:#a9c1cc }
+</style>
+</head>
+<body>
+<main>
+<h1>Bring your progress to freediver.dev</h1>
+<p>One Breath has moved. Your browser still keeps the dives, credits and gear from nikolays.github.io/one-breath at this address. Save them to a file, then open that file in the game.</p>
+<button type="button" id="save" hidden>Save my progress</button>
+<p id="status" role="status"></p>
+<section id="next" hidden>
+<h2>Next</h2>
+<ol>
+<li>Go to <a href="https://freediver.dev/#settings" target="_blank" rel="noopener noreferrer">Settings in the game</a>.</li>
+<li>Under <b>Your progress</b>, choose <b>Restore backup</b>.</li>
+<li>Pick <b id="file"></b>. The game shows what is in it before anything changes.</li>
+</ol>
+</section>
+<section id="damaged" hidden>
+<p>Part of a save here was damaged. Keep the original as well, in case it can be repaired. The game can’t open that file.</p>
+<button type="button" class="quiet" id="original">Save the damaged original</button>
+</section>
+<p class="small">This page reads your save only when you press the button. It sends nothing, and it doesn’t change or delete anything.</p>
+<noscript><p>This page needs JavaScript to read your save.</p></noscript>
+</main>
+<script>
+(() => {
+  var keptKey = "abyss.game.v1.kept", damagedKey = "abyss.game.v1.damaged";
+  var isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  function parse(text) {
+    try {
+      let v = JSON.parse(text ?? "");
+      return isObject(v) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  var isWhole = (s) => !!s && Array.isArray(s.logs) && Number.isFinite(s.credits), isPhoto = (v) => typeof v === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+  function collect(store, now) {
+    let text = store.getItem("abyss.game.v1"), kept = parse(store.getItem(keptKey));
+    if (text === null && !kept)
+      return null;
+    let main = parse(text), save = isWhole(main) ? main : isWhole(kept) ? kept : main ?? kept, original = text !== null && !isWhole(main) ? text : store.getItem(damagedKey);
+    if (!save)
+      return { backup: null, original, dives: 0, credits: 0, photos: 0 };
+    let logs = Array.isArray(save.logs) ? save.logs : [], credits = Number.isFinite(save.credits) ? save.credits : 1250, surveys = isObject(save.surveys) ? save.surveys : {}, photos = {};
+    for (let i = 0;i < store.length; i++) {
+      let name = store.key(i);
+      if (!name?.startsWith("abyss.survey.v1."))
+        continue;
+      let id = name.slice(16), picture = store.getItem(name);
+      if (Object.hasOwn(surveys, id) && isPhoto(picture))
+        photos[id] = picture;
+    }
+    let best = parse(store.getItem("one-breath-rings"))?.best;
+    return { backup: JSON.stringify({
+      app: "one-breath",
+      version: 1,
+      savedAt: now,
+      profile: { ...save, logs, credits },
+      photos,
+      rings: Number.isInteger(best) ? best : void 0
+    }), original, dives: logs.length, credits, photos: Object.keys(photos).length };
+  }
+  var el = (id) => document.getElementById(id), say = (text) => {
+    el("status").textContent = text;
+  }, count = (n, one) => n.toLocaleString("en-US") + " " + one + (n === 1 ? "" : "s");
+  function download(name, text) {
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })), a.download = name, a.click(), setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  function save() {
+    el("next").hidden = el("damaged").hidden = !0;
+    let found;
+    try {
+      found = collect(localStorage, Date.now());
+    } catch {
+      return say("This browser doesn’t let the page read saved data. Allow site data for this address, or leave private browsing, and try again.");
+    }
+    if (!found)
+      return say("No One Breath save here. Open this page in the same browser, and on the same device, where you played.");
+    let { backup, original, dives, credits, photos } = found;
+    if (original)
+      el("damaged").hidden = !1, el("original").onclick = () => download("One-Breath-damaged.json", original);
+    if (!backup)
+      return say("Your save is here, but it is damaged and the game can’t read it. Nothing was changed. You can still keep the original.");
+    let name = "One-Breath-old-address-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".json";
+    download(name, backup), el("file").textContent = name, el("next").hidden = !1, say("Your file has " + [count(dives, "dive"), count(credits, "credit"), ...photos ? [count(photos, "photo")] : []].join(", ") + ". Look for it in your downloads.");
+  }
+  if (window.top === window.self)
+    el("save").hidden = !1, el("save").onclick = save;
+  else
+    say("Open this page in its own tab to continue.");
+})();
+</script>
+</body>
+</html>
